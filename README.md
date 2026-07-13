@@ -1,4 +1,7 @@
 # license-manager
+
+<img width="1920" height="879" alt="image" src="https://github.com/user-attachments/assets/166f8b56-f2b8-4acb-9117-fc5b02ffb1d3" />
+
 <img width="1920" height="878" alt="image" src="https://github.com/user-attachments/assets/c76e7473-a81b-478e-b639-7e8d19eed3f3" />
 
 <img width="1920" height="876" alt="image" src="https://github.com/user-attachments/assets/7eb20d47-ad8e-409f-b69b-1c755ea7a708" />
