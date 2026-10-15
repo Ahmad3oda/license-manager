@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPublishable>true</IsPublishable>
+    <SpaRoot>..\LicenseManagerFrontend\</SpaRoot>
+    <SpaOutputRoot>$(SpaRoot)dist\license-manager-frontend\browser\</SpaOutputRoot>
+  </PropertyGroup>
+
+  <Target Name="PublishRunWebpack" AfterTargets="ComputeFilesToPublish">
+    <Message Importance="high" Text="Building Angular frontend for production publish..." />
+    <Exec WorkingDirectory="$(SpaRoot)" Command="npm ci" Condition="!Exists('$(SpaRoot)node_modules')" IgnoreStandardErrorWarningFormat="true" />
+    <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build:front-prod" IgnoreStandardErrorWarningFormat="true" />
+
+    <!-- Include the newly-built files directly in the publish output under wwwroot -->
+    <ItemGroup>
+      <DistFiles Include="$(SpaOutputRoot)**" />
+      <ResolvedFileToPublish Include="@(DistFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>wwwroot\%(RecursiveDir)%(FileName)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+</Project>

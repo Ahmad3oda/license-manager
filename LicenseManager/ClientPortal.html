@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>License Portal</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f6f8fb;
+            color: #1d2733;
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background-color: #ffffff;
+            border: 1px solid #dce3ec;
+            border-radius: 12px;
+            padding: 24px;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(21, 31, 46, 0.05);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            margin-bottom: 16px;
+            font-size: 20px;
+            color: #0f172a;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #405066;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #dce3ec;
+            border-radius: 8px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background-color: #0f62fe;
+            color: #ffffff;
+        }
+
+        .btn-secondary {
+            background-color: #f1f5f9;
+            color: #475569;
+            border: 1px solid #dce3ec;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .status-message {
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 16px;
+            display: none;
+            /* Hidden by default */
+        }
+
+        .status-success {
+            background-color: #e8f8ee;
+            color: #15803d;
+            border: 1px solid #bde7c9;
+            display: block;
+        }
+
+        .status-error {
+            background-color: #fff1f1;
+            color: #b91c1c;
+            border: 1px solid #f2bbbb;
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>License Portal</h1>
+        <p style="color: #657386;">Submit offline license requests and activate your product.</p>
+    </div>
+
+    <!-- Section 1: Request License -->
+    <div class="card" id="request-section">
+        <h2>Request License</h2>
+
+        <!-- Status Message Placeholder -->
+        <div class="status-message status-success">Request submitted successfully. Your request is under review.</div>
+
+        <form id="requestForm">
+            <div class="form-group">
+                <label for="clientName">Client Name</label>
+                <input type="text" id="clientName" class="form-control" placeholder="Enter your Client Name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="clientEmail">Client Email</label>
+                <input type="email" id="clientEmail" class="form-control" placeholder="admin@example.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="targetProduct">Target Product</label>
+                <select id="targetProduct" class="form-control" required>
+                    <option value="" disabled selected>Select a product...</option>
+                    <option value="Streamliner V2">Streamliner V2</option>
+                    <option value="Streamliner V1">Streamliner V1</option>
+                    <option value="TFT Riot">TFT Riot</option>
+                    <option value="TFT2 Riot">TFT2 Riot</option>
+
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="reqFileRequest">Upload .req File</label>
+                <input type="file" id="reqFileRequest" class="form-control" accept=".req" required>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">Submit Request</button>
+                <button type="reset" class="btn btn-secondary">Reset</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Section 2: Activate License -->
+    <div class="card" id="activate-section">
+        <h2>Activate License</h2>
+
+        <form id="activateForm">
+            <div class="form-group">
+                <label for="activationKey">Activation Key</label>
+                <input type="text" id="activationKey" class="form-control"
+                    placeholder="Enter Activation Key received by email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="machineFingerprint">Machine Fingerprint</label>
+                <input type="text" id="machineFingerprint" class="form-control"
+                    placeholder="Enter base64 Machine Fingerprint" required>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">Activate License</button>
+                <button type="reset" class="btn btn-secondary">Clear</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Section 3: License Download -->
+    <div class="card" id="download-section">
+        <h2>License Download</h2>
+
+        <!-- This message will be populated dynamically after successful activation -->
+        <div class="status-message status-success">
+            License Generated Successfully.
+        </div>
+
+        <div class="actions">
+            <!-- The download link/button -->
+            <button type="button" class="btn btn-primary" id="downloadBtn">Download License (.lic)</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:5166/api';
+
+        // Helper to handle API responses
+        async function handleResponse(response) {
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({}));
+                throw new Error(err.message || 'An unexpected error occurred.');
+            }
+            return response.json().catch(() => null);
+        }
+
+        // Section 1: Request License
+        document.getElementById('requestForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.innerText = 'Submitting...';
+
+            const msgBox = e.target.parentElement.querySelector('.status-message');
+            msgBox.style.display = 'none';
+
+            try {
+                const clientName = document.getElementById('clientName').value;
+                const clientEmail = document.getElementById('clientEmail').value;
+                const targetProduct = document.getElementById('targetProduct').value;
+                const reqFile = document.getElementById('reqFileRequest').files[0];
+
+                if (!reqFile) throw new Error('Please select a .req file.');
+
+                // Read .req file as Base64
+                const base64Str = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result.split(',')[1]);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(reqFile);
+                });
+
+                const payload = {
+                    clientName: clientName,
+                    clientEmail: clientEmail,
+                    productName: targetProduct,
+                    reqFileBase64: base64Str
+                };
+
+                const responseData = await fetch(`${API_BASE_URL}/LicenseRequests/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).then(handleResponse);
+
+                if (responseData.requestStatus === 'AlreadyActive') {
+                    msgBox.className = 'status-message status-success';
+                    msgBox.innerText = responseData.message;
+                } else {
+                    msgBox.className = 'status-message status-success';
+                    msgBox.innerText = responseData.message || 'Request submitted successfully.';
+                }
+                msgBox.style.display = 'block';
+                e.target.reset();
+
+            } catch (error) {
+                msgBox.className = 'status-message status-error';
+                msgBox.innerText = error.message;
+                msgBox.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Submit Request';
+            }
+        });
+
+        // Section 2: Activate License
+        document.getElementById('activateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.innerText = 'Activating...';
+
+            const msgBox = document.querySelector('#download-section .status-message');
+            const downloadBtn = document.getElementById('downloadBtn');
+            msgBox.style.display = 'none';
+            downloadBtn.style.display = 'none';
+
+            try {
+                const activationKey = document.getElementById('activationKey').value;
+                const fingerprint = document.getElementById('machineFingerprint').value;
+
+                const payload = {
+                    activationKey: activationKey,
+                    machineFingerprint: fingerprint
+                };
+
+                const responseData = await fetch(`${API_BASE_URL}/Licenses/bind`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).then(handleResponse);
+
+                // responseData contains { fileData: "base64", fileName: "xyz.lic" }
+                msgBox.className = 'status-message status-success';
+                msgBox.innerText = 'License Generated Successfully.';
+                msgBox.style.display = 'block';
+
+                // Setup Download Button
+                downloadBtn.style.display = 'inline-block';
+                downloadBtn.onclick = () => {
+                    const link = document.createElement('a');
+                    link.href = `data:application/octet-stream;base64,${responseData.licenseData}`;
+                    link.download = 'license.lic';
+                    link.click();
+                };
+
+            } catch (error) {
+                alert(`Activation Failed: ${error.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Activate License';
+            }
+        });
+    </script>
+</body>
+
+</html>

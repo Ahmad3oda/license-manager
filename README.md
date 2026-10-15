@@ -1,4 +1,78 @@
-# license-manager
+# License Manager
+
+License Manager issues, binds, and revokes product licenses for Streamliner V2 (and other products). One license is permanently tied to one machine, one serial number, and one activation key.
+
+Full rule set: [LicenseManager/BUSINESS_LOGIC.md](LicenseManager/BUSINESS_LOGIC.md)  
+Client crypto and API steps: [LicenseManager/api_integration_guide.md](LicenseManager/api_integration_guide.md)
+
+## Core rule
+
+**1 License = 1 Machine Fingerprint = 1 Serial Number = 1 Activation Key**
+
+A fingerprint is bound when a `.req` file is registered. That bond does not move. A new PC needs a new `.req`, a new serial, and a new activation key. The old license is left as-is (typically revoked and abandoned).
+
+## License lifecycle
+
+| Status | Meaning |
+| --- | --- |
+| `Pending` | Approved but not yet downloaded as a `.lic` file |
+| `Running` | Bound; client may re-download if the fingerprint still matches |
+| `Revoked` / `Expired` | Bind is blocked; the client must contact support or submit a renew request |
+
+### Request (`POST /api/LicenseRequests/register`)
+
+The API decrypts the `.req` file and reads `MachineFingerprintHash`.
+
+- **New machine** (`ClientId` + `ProductId` + fingerprint unknown): new serial number and an `Activate` request in `Pending`.
+- **Same machine, renewing:** if the issued license is `Pending` or `Running`, the request is rejected. If it is `Revoked` or `Expired`, a `Renew` request is created on the **same** serial.
+
+### Approve (admin)
+
+- **Activate:** new `IssuedLicense` in `Pending` with a new activation key.
+- **Renew:** same activation key, new expiry from the contract, `IssuedLicenseHash` cleared, status back to `Pending` so the client can bind again.
+
+### Bind (`POST /api/Licenses/bind`)
+
+The client sends the activation key plus the current machine fingerprint.
+
+- **`Pending`:** fingerprint must match the original request. On success the server writes the `.lic` hash, sets status to `Running`, and returns the file.
+- **`Running`:** same fingerprint check; the `.lic` is regenerated. If an admin edited the contract, the stored hash may be empty and is recalculated on this download.
+- **`Revoked` / `Expired`:** hard fail. No new keys or requests are created here.
+
+### Contract edits (admin)
+
+Updating JSON or expiry on a running license clears `IssuedLicenseHash`. The next successful bind rebuilds the `.lic` from the new contract.
+
+### Typical outcomes
+
+- **Unpaid / suspended:** admin sets `Revoked` → bind fails → after payment, admin sets `Running` → bind succeeds on the same key and fingerprint.
+- **New PC:** old key fails fingerprint check. Client registers a new `.req` from the new machine.
+- **Expiry:** client registers again with the same `.req`; the system files a `Renew` on the existing serial. After approval, bind with the **same** activation key.
+
+## Client integration
+
+`.req` and `.lic` payloads are encrypted. Plain JSON is rejected. Details and C# samples are in [api_integration_guide.md](LicenseManager/api_integration_guide.md).
+
+1. **Build machine info** — `processorId` and `baseboardId` (WMI or equivalent).
+2. **Write `.req`** — RSA-encrypt that JSON with the server public key using **OAEP-SHA256**. Send it as `reqFileBase64` to `POST /api/LicenseRequests/register` with client name, email, product name, and `requestSource: "API"`.
+3. **Wait for approval** — the user receives an activation key (email).
+4. **Fingerprint for bind** — SHA-256 of `processorId|baseboardId`, then Base64.
+5. **Bind** — `POST /api/Licenses/bind` with `activationKey` and `machineFingerprint`. Response `licenseData` is **AES-256-GCM**: 12-byte nonce + ciphertext + 16-byte tag. The AES key is the raw 32-byte fingerprint hash. Decrypt to the license contract JSON.
+
+## Repository
+
+| Path | Role |
+| --- | --- |
+| `LicenseManager/LicenseManagerBackend` | ASP.NET Core API |
+| `LicenseManager/LicenseManagerFrontendHost` | Static host for the admin UI (`wwwroot`) |
+| `LicenseManager/ReqGeneratorNet` | Helper for request-file crypto |
+| `LicenseManager/BUSINESS_LOGIC.md` | State machines and invariants |
+| `LicenseManager/api_integration_guide.md` | Client register/bind crypto |
+| `LicenseManager/README.Deployment.md` | Deploy URLs and validation scripts |
+
+Local secrets belong in `appsettings.*.local.json` (gitignored), not in committed settings.
+
+## Admin UI
 
 <img width="1920" height="879" alt="image" src="https://github.com/user-attachments/assets/166f8b56-f2b8-4acb-9117-fc5b02ffb1d3" />
 
