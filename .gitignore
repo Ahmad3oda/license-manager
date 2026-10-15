@@ -1,0 +1,54 @@
+# Local secret overrides (loaded optionally from Program.cs)
+**/appsettings.*.local.json
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+*.rsuser
+
+# FTP / publish credentials (keep *.pubxml)
+*.pubxml.user
+
+# .NET build output
+**/bin/
+**/obj/
+**/publish/
+artifacts/
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+
+# Frontend / Node
+**/node_modules/
+**/dist/
+.angular/
+npm-debug.log*
+yarn-error.log*
+
+# Runtime logs (Serilog: Logs/api-log-.txt)
+**/Logs/
+*.log
+
+# Tests / coverage
+TestResults/
+[Cc]overage/
+*.coverage
+*.coveragexml
+
+# Secrets and certs
+.env
+.env.*
+*.pfx
+*.p12
+*.snk
+secrets.json
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
